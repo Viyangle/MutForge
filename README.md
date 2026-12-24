@@ -6,6 +6,7 @@
 > | 姓名 | 学号 | 负责模块 |
 > | :--- | :--- | :--- |
 > | 殷晓瑞 | 241250014 | 系统架构设计、FSM 状态机运行时、Diff-Scoped AST 变异引擎、16 题双轨评测基准与 Web Trace 可观测台 |
+> | 朱鸣涛 | 241250048 | 双轨评测基准扩充与基准校验测试 |
 
 ---
 
@@ -27,7 +28,7 @@ PLAN (Read-Only) -> IMPLEMENT (Tolerant Patch + AST Check + Snapshot)
 核心亮点：
 1. **Diff-Scoped AST Mutation Gate**：仅针对本次改动行注入 7 类语义变异算子（边界比较 `<↔<=`、算术、布尔逻辑、条件取反、返回值置空等），将**存活变异体**转化为确定性反例质询，迫使 Agent 对照原始 Spec 补强测试或修复隐藏源码缺陷。
 2. **工业级工程护栏**：3 级容错 `apply_patch` + AST 语法预检 + 预存测试只读保护（防测试作弊）+ 回归/震荡自动 Checkpoint 回滚与负向约束记忆。
-3. **全链路可观测性与评测闭环**：SQLite 事件溯源存储 + FastAPI Web Trace 回放台 + 16 题双轨评测基准（含隐藏验收测试）+ 4 组自动化消融实验（`direct` / `dev_only` / `standard_dtf` / `mutforge`）。
+3. **全链路可观测性与评测闭环**：SQLite 事件溯源存储 + FastAPI Web Trace 回放台 + 18 题双轨评测基准（含隐藏验收测试）+ 4 组自动化消融实验（`direct` / `dev_only` / `standard_dtf` / `mutforge`）。
 
 详细架构决策见 [docs/design.md](docs/design.md)，评测集说明见 [benchmarks/README.md](benchmarks/README.md)。
 
