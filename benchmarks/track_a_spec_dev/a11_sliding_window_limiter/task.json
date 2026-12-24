@@ -1,0 +1,9 @@
+{
+  "task_id": "a11_sliding_window_limiter",
+  "track": "track_a",
+  "mode": "feature",
+  "title": "Sliding Window Rate Limiter",
+  "target_files": ["sliding_window.py"],
+  "protected_test_files": [],
+  "description": "Implement SlidingWindowLimiter in sliding_window.py:\n- __init__(self, limit: int, window: float, clock=time.monotonic): start empty. Raise ValueError if limit or window is non-positive. The injected monotonic clock returns seconds.\n- allow(self) -> bool: at now = clock(), count accepted requests in (now - window, now]. Discard timestamps <= now - window. If the count is already at limit, return False without recording the request. Otherwise record now and return True. Requests at the same timestamp count separately."
+}
