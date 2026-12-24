@@ -1,0 +1,9 @@
+{
+  "task_id": "a10_cron_matcher",
+  "track": "track_a",
+  "mode": "feature",
+  "title": "5-Field Cron Expression Matcher",
+  "target_files": ["cron_matcher.py"],
+  "protected_test_files": [],
+  "description": "Implement a 5-field cron matcher in `cron_matcher.py` for `<minute> <hour> <day_of_month> <month> <day_of_week>`:\n- Field bounds: minute `0..59`, hour `0..23`, day_of_month `1..31`, month `1..12`, day_of_week `0..6` where `0` is Sunday, `1` is Monday, ..., `6` is Saturday (also accept `7` as alias for Sunday `0`).\n- Supported syntax per field: `*`, `*/step`, `N`, `A-B`, `A-B/step`, and comma-separated combinations (e.g. `1,15,30-40/5`). Validate strictly: raise `ValueError` if field count != 5, step <= 0, range start > end, or any value outside bounds.\n- `matches(expr: str, dt: datetime) -> bool`: return True iff `dt` satisfies all 5 fields.\n- `next_match(expr: str, after: datetime, max_minutes: int = 527040) -> datetime`: return the earliest `datetime` strictly after `after` (rounded up to the next whole minute with `second=0, microsecond=0`) that matches `expr`. Raise `ValueError` if `expr` is invalid or no match exists within `max_minutes`."
+}

@@ -1,0 +1,9 @@
+{
+  "task_id": "a03_interval_scheduler",
+  "track": "track_a",
+  "mode": "feature",
+  "title": "Interval Merger and Conflict Scheduler",
+  "target_files": ["intervals.py"],
+  "protected_test_files": [],
+  "description": "Implement three functions in `intervals.py` operating on half-open intervals `(start, end)` (int or float). Validate every interval: raise `ValueError` if `start > end`.\n1. `merge_intervals(intervals: list[tuple[int, int]]) -> list[tuple[int, int]]`: sort and merge overlapping OR touching intervals (`next.start <= cur.end`). Empty input returns `[]`.\n2. `has_conflict(intervals: list[tuple[int, int]]) -> bool`: return `True` iff two half-open intervals strictly overlap (`next.start < cur.end`). Touching intervals like `(1, 3)` and `(3, 5)` do NOT conflict. Zero-length intervals `(x, x)` never conflict with anything.\n3. `find_free_slots(busy: list[tuple[int, int]], window: tuple[int, int], min_duration: int = 1) -> list[tuple[int, int]]`: raise `ValueError` if `window[0] > window[1]` or `min_duration < 0`. Clip merged busy intervals to `window` and return all free slots `(s, e)` within `window` whose duration `e - s >= min_duration`."
+}

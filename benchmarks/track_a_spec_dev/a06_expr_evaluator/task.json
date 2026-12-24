@@ -1,0 +1,9 @@
+{
+  "task_id": "a06_expr_evaluator",
+  "track": "track_a",
+  "mode": "feature",
+  "title": "Safe Arithmetic Expression Evaluator",
+  "target_files": ["expr_eval.py"],
+  "protected_test_files": [],
+  "description": "Implement a safe arithmetic expression evaluator in `expr_eval.py` WITHOUT using Python `eval()` or `exec()`:\n- `evaluate(expr: str, env: dict[str, int | float] | None = None) -> float`:\n  - Support numeric literals (ints and floats), identifiers (matching `[A-Za-z_][A-Za-z0-9_]*`), parentheses `(...)`, unary `+` and `-` (including chained unary like `--3`), and binary operators `+`, `-`, `*`, `/`, `//`, `%`, `**` (right-associative exponentiation, standard precedence: unary binds tighter than `*`, `/`, `//`, `%`, `**` binds tighter than unary `-` on the base so `-2**2 == -4` as in Python).\n  - Raise `ValueError` for empty expressions, syntax errors, or unsupported characters/tokens (e.g. function calls or attribute access).\n  - Raise `KeyError` if an identifier is not in `env`.\n  - Raise `ZeroDivisionError` on division/floor-division/modulo by zero."
+}

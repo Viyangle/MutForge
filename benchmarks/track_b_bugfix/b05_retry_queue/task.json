@@ -1,0 +1,9 @@
+{
+  "task_id": "b05_retry_queue",
+  "track": "track_b",
+  "mode": "bugfix",
+  "title": "Exponential Backoff Retry Queue and DLQ Off-by-One Bug",
+  "target_files": ["retry_queue.py", "job.py"],
+  "protected_test_files": ["tests/test_queue_basic.py"],
+  "description": "In our delayed retry job queue (`job.py`, `retry_queue.py`):\n1. `dequeue(now)` should release jobs whose `next_run_at <= now` (exact boundary included), ordered by earliest `next_run_at` first (FIFO tie-break). Currently it misses jobs with `next_run_at == now`.\n2. `nack(job, now, error)` handles a failed execution: `job.attempts` is incremented by 1. If `job.attempts >= job.max_attempts`, the job MUST move immediately to the Dead-Letter Queue (`dead_letters`) and NOT be re-queued. Otherwise schedule `next_run_at = now + base_delay * (2 ** (job.attempts - 1))` and re-queue it.\nWrite reproduction tests and fix the queue without breaking existing tests."
+}

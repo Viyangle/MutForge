@@ -1,0 +1,9 @@
+{
+  "task_id": "a08_circuit_breaker",
+  "track": "track_a",
+  "mode": "feature",
+  "title": "Microservice Circuit Breaker State Machine",
+  "target_files": ["circuit_breaker.py"],
+  "protected_test_files": [],
+  "description": "Implement `CircuitBreaker` and `CircuitOpenError(RuntimeError)` in `circuit_breaker.py`:\n- States: `'CLOSED'`, `'OPEN'`, `'HALF_OPEN'` (expose via `.state` property).\n- `__init__(self, failure_threshold: int, recovery_timeout: float, success_threshold: int = 1, clock=time.monotonic)`: raise `ValueError` if `failure_threshold <= 0`, `recovery_timeout <= 0`, or `success_threshold <= 0`.\n- `call(self, fn, *args, **kwargs)`:\n  - In `'OPEN'`: if `clock() - opened_at < recovery_timeout`, raise `CircuitOpenError` WITHOUT calling `fn`. If `clock() - opened_at >= recovery_timeout`, transition to `'HALF_OPEN'` and execute `fn` as a probe.\n  - In `'CLOSED'`: execute `fn`. On success, reset consecutive failure counter to 0 and return result. On exception, increment failure counter; if `failure_count >= failure_threshold`, transition to `'OPEN'` recording `opened_at = clock()`, and re-raise the original exception.\n  - In `'HALF_OPEN'`: execute `fn`. On success, increment half-open success counter; if `half_open_successes >= success_threshold`, transition to `'CLOSED'` and reset counters. On exception, immediately transition back to `'OPEN'` with refreshed `opened_at = clock()`, reset half-open successes, and re-raise the original exception."
+}

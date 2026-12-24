@@ -1,0 +1,9 @@
+{
+  "task_id": "b03_path_router",
+  "track": "track_b",
+  "mode": "bugfix",
+  "title": "HTTP Path Router Static Precedence and Trailing Slash Bug",
+  "target_files": ["router.py", "trie.py"],
+  "protected_test_files": ["tests/test_router_basic.py"],
+  "description": "Our lightweight HTTP router (`trie.py`, `router.py`) has two reported bugs:\n1. Trailing slashes should be normalized so `/users/` and `/users` match the same route, AND root path `/` must still resolve cleanly.\n2. Static path segments must ALWAYS take precedence over dynamic `:param` segments regardless of registration order (e.g., if `/users/:id` is registered BEFORE `/users/me`, resolving `/users/me` must still match the static `/users/me` handler with `{}` params, NOT `:id='me'`).\nWrite tests reproducing both issues and fix the router."
+}

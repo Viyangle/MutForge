@@ -1,0 +1,9 @@
+{
+  "task_id": "a07_mini_wal_kv",
+  "track": "track_a",
+  "mode": "feature",
+  "title": "Transactional KV Store with WAL Replay",
+  "target_files": ["wal_kv.py"],
+  "protected_test_files": [],
+  "description": "Implement `TransactionalKV` in `wal_kv.py`:\n- Supports `get(key, default=None)`, `set(key, value)`, `delete(key) -> bool` (returns True if key existed in current view, False otherwise).\n- Supports nested transactions via `begin()`, `commit()`, `rollback()`:\n  - `commit()` without an active transaction raises `RuntimeError`.\n  - `rollback()` without an active transaction raises `RuntimeError`.\n  - Inside a transaction, `set`/`delete` are visible to subsequent reads in that transaction and child transactions, but discarded on `rollback()`.\n  - Committing a nested transaction merges its writes into the parent transaction; only committing the outermost transaction appends finalized operations to the WAL (`wal_entries() -> list[tuple[str, str, object]]`, where each entry is `('SET', key, value)` or `('DEL', key, None)`). Operations outside any transaction append directly to the WAL.\n- `@classmethod def from_wal(cls, entries) -> TransactionalKV`: reconstruct a store by replaying WAL entries cleanly."
+}

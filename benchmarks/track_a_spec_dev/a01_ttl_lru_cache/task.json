@@ -1,0 +1,9 @@
+{
+  "task_id": "a01_ttl_lru_cache",
+  "track": "track_a",
+  "mode": "feature",
+  "title": "TTL-Aware LRU Cache",
+  "target_files": ["ttl_cache.py"],
+  "protected_test_files": [],
+  "description": "Implement `TTLLRUCache` in `ttl_cache.py`:\n- `__init__(self, capacity: int, default_ttl: float, clock=time.monotonic)`: raise `ValueError` if `capacity <= 0` or `default_ttl <= 0`.\n- `put(self, key: str, value, ttl: float | None = None) -> None`: store `(key, value)` expiring at `now + (ttl if ttl is not None else default_ttl)`. Raise `ValueError` if effective `ttl <= 0`. Updating an existing key updates its value, refreshes its TTL, and marks it most-recently used WITHOUT evicting another key. Before evicting due to capacity, purge expired entries first; if still full, evict the least-recently used non-expired key.\n- `get(self, key: str, default=None)`: if key is missing or expired (`clock() >= expires_at`), delete it if present and return `default`. Otherwise mark it most-recently used and return its value.\n- `size(self) -> int`: purge expired entries and return count of live keys."
+}

@@ -1,0 +1,9 @@
+{
+  "task_id": "b01_cart_coupon_stacking",
+  "track": "track_b",
+  "mode": "bugfix",
+  "title": "Cart Coupon Stacking and Minimum Spend Bug",
+  "target_files": ["pricing.py", "models.py"],
+  "protected_test_files": ["tests/test_cart_basic.py"],
+  "description": "Users report three pricing bugs in our shopping cart (`models.py`, `pricing.py`):\n1. A coupon with `min_spend` should apply when subtotal is GREATER THAN OR EQUAL TO `min_spend` (`subtotal >= min_spend`), but currently fails at exact equality.\n2. Per specification, when multiple coupons are stacked, ALL eligible percentage coupons must be applied sequentially to the subtotal FIRST (or in order of type: percentage coupons before fixed-amount coupons), and fixed-amount coupons applied AFTER percentage coupons.\n3. The final payable total must never drop below `0.0` (clamp to `0.0` and round to 2 decimal places).\nReproduce these bugs with unit tests and fix the implementation without breaking existing tests."
+}

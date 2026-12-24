@@ -1,0 +1,9 @@
+{
+  "task_id": "a09_query_filter",
+  "track": "track_a",
+  "mode": "feature",
+  "title": "Structured JSON Record Query Filter Engine",
+  "target_files": ["query_filter.py"],
+  "protected_test_files": [],
+  "description": "Implement `matches_query(record: dict, query: dict) -> bool` and `filter_records(records: list[dict], query: dict) -> list[dict]` in `query_filter.py`:\n- Empty query `{}` matches all records.\n- Supports dot-notation nested field lookup (e.g. `'user.age'`). If a path segment is missing or traverses a non-dict, the field is considered missing.\n- Direct value match (`{'status': 'active'}`) behaves like `$eq` (missing field does NOT equal `None`, whereas an existing field whose value is `None` matches `{'x': None}`).\n- Field operator dicts support: `$eq`, `$ne`, `$gt`, `$gte`, `$lt`, `$lte`, `$in`, `$exists` (bool). For `$gt/$gte/$lt/$lte`, if the field is missing or None or incomparable type, return `False` (do NOT raise TypeError). For `$ne`, a missing field returns `True`.\n- Logical combinators: `$and: list[dict]` (empty list -> True), `$or: list[dict]` (empty list -> False), `$not: dict` (negates sub-query). Raise `ValueError` for unknown `$` operators."
+}

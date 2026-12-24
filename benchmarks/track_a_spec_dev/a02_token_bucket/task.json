@@ -1,0 +1,9 @@
+{
+  "task_id": "a02_token_bucket",
+  "track": "track_a",
+  "mode": "feature",
+  "title": "Token Bucket Rate Limiter",
+  "target_files": ["rate_limiter.py"],
+  "protected_test_files": [],
+  "description": "Implement `TokenBucket` in `rate_limiter.py`:\n- `__init__(self, capacity: float, refill_rate: float, clock=time.monotonic)`: `capacity > 0` and `refill_rate >= 0`, else raise `ValueError`. Starts full (`tokens == capacity`).\n- `available_tokens(self) -> float`: refill tokens elapsed since last check (`elapsed = max(0.0, clock() - last_ts)`), clamped to `capacity`, update internal state, and return current tokens.\n- `allow(self, cost: float = 1.0) -> bool`: raise `ValueError` if `cost <= 0`. Refill first. If `cost > capacity` or `tokens < cost`, return `False` WITHOUT consuming any tokens. If `tokens >= cost`, subtract `cost` and return `True`.\n- `time_until_available(self, cost: float = 1.0) -> float`: raise `ValueError` if `cost <= 0` or `cost > capacity`. Refill first; if `tokens >= cost` return `0.0`. If `refill_rate == 0`, return `float('inf')`. Otherwise return `(cost - tokens) / refill_rate`."
+}

@@ -1,0 +1,9 @@
+{
+  "task_id": "a04_semver_engine",
+  "track": "track_a",
+  "mode": "feature",
+  "title": "Semantic Version Parser and Range Matcher",
+  "target_files": ["semver.py"],
+  "protected_test_files": [],
+  "description": "Implement SemVer 2.0 parsing, comparison, and range matching in `semver.py`:\n- `SemVer` dataclass (`major: int`, `minor: int`, `patch: int`, `prerelease: tuple[int | str, ...] = ()`, `build: str | None = None`).\n- `parse_semver(text: str) -> SemVer`: parse `MAJOR.MINOR.PATCH[-PRERELEASE][+BUILD]`. Reject leading zeros on numeric core parts (e.g. `01.0.0`) or numeric prerelease identifiers, reject negative numbers or missing core parts by raising `ValueError`.\n- `compare_semver(a: str | SemVer, b: str | SemVer) -> int`: return `-1`, `0`, or `1`. Build metadata MUST be ignored in precedence. A version with prerelease has LOWER precedence than the same core version without prerelease (`1.0.0-alpha < 1.0.0`). For prerelease tuples, compare element-by-element: ints numerically, strings lexically, int < str, shorter tuple < longer tuple if prefix matches.\n- `satisfies(version: str | SemVer, constraint: str) -> bool`: support comma-separated AND clauses (e.g. `>=1.2.0, <2.0.0`), operators `==`, `!=`, `>=`, `<=`, `>`, `<`, exact version (same as `==`), tilde `~M.m.p` (`>=M.m.p, <M.(m+1).0`), and caret `^M.m.p` (for `M > 0`: `>=M.m.p, < (M+1).0.0`; for `M == 0, m > 0`: `>=0.m.p, <0.(m+1).0`; for `M == 0, m == 0`: `>=0.0.p, <0.0.(p+1)`). Raise `ValueError` on invalid constraint."
+}

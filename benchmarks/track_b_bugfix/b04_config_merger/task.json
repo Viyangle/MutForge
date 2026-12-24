@@ -1,0 +1,9 @@
+{
+  "task_id": "b04_config_merger",
+  "track": "track_b",
+  "mode": "bugfix",
+  "title": "Layered Config Deep-Merge Mutation and Falsy Override Bug",
+  "target_files": ["merger.py", "resolver.py"],
+  "protected_test_files": ["tests/test_merger_basic.py"],
+  "description": "Our layered configuration resolver (`merger.py`, `resolver.py`) has three subtle bugs:\n1. `deep_merge(base, override)` mutates `base` and nested dicts in place; callers require `base` and `override` to remain completely untouched (pure function returning a fresh copy).\n2. Falsy override values (`False`, `0`, `''`, `[]`, `None`) are accidentally skipped instead of overriding the base value.\n3. When `resolve_layers(layers)` merges multiple layers in order (later layers win), if a layer sets a key to a non-dict (e.g. `None` or scalar) over a dict in an earlier layer—or a dict over a scalar—it must cleanly replace the earlier value without crashing.\nWrite regression tests and fix these bugs."
+}

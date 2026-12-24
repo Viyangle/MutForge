@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MutForge — Trace &amp; Mutation Co-Evolution Console</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --panel-2: #1e293b;
+      --border: #263248;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #10b981;
+      --red: #f43f5e;
+      --amber: #f59e0b;
+      --purple: #a78bfa;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-logo {
+      width: 32px; height: 32px; border-radius: 8px;
+      background: linear-gradient(135deg, #0ea5e9, #10b981);
+      display: grid; place-items: center; font-weight: 800; color: #0b1120;
+    }
+    .brand h1 { font-size: 16px; font-weight: 700; letter-spacing: 0.3px; }
+    .brand p { font-size: 12px; color: var(--muted); }
+    .tabs { display: flex; gap: 8px; }
+    .tab-btn {
+      background: transparent; border: 1px solid var(--border); color: var(--muted);
+      padding: 7px 14px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 600;
+    }
+    .tab-btn.active { background: #1d4ed8; border-color: #3b82f6; color: #fff; }
+    .layout {
+      display: grid;
+      grid-template-columns: 310px 1fr;
+      flex: 1;
+      min-height: calc(100vh - 63px);
+    }
+    aside {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      padding: 16px;
+      overflow-y: auto;
+    }
+    .sidebar-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 12px; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px;
+    }
+    .refresh-btn {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      padding: 4px 10px; border-radius: 6px; cursor: pointer; font-size: 12px;
+    }
+    .run-card {
+      padding: 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: rgba(30, 41, 59, 0.45); margin-bottom: 10px; cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .run-card:hover { border-color: var(--accent); }
+    .run-card.active { border-color: var(--accent); background: rgba(56, 189, 248, 0.12); }
+    .run-title { font-size: 13px; font-weight: 600; margin-bottom: 6px; line-height: 1.3; }
+    .run-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 11px; color: var(--muted); }
+    .pill {
+      display: inline-block; padding: 2px 7px; border-radius: 999px;
+      font-size: 11px; font-weight: 600; font-family: var(--mono);
+    }
+    .pill-ok { background: rgba(16, 185, 129, 0.18); color: #34d399; }
+    .pill-fail { background: rgba(244, 63, 94, 0.18); color: #fb7185; }
+    .pill-warn { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+    .pill-prof { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; }
+    .pill-mut { background: rgba(167, 139, 250, 0.18); color: #c4b5fd; }
+    main { padding: 20px 26px; overflow-y: auto; }
+    .section {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 12px; padding: 16px 18px; margin-bottom: 18px;
+    }
+    .section h2 { font-size: 14px; font-weight: 700; margin-bottom: 12px; color: #f8fafc; }
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px;
+      margin-bottom: 18px;
+    }
+    .kpi {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px;
+    }
+    .kpi-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
+    .kpi-val { font-size: 19px; font-weight: 700; margin-top: 6px; font-family: var(--mono); }
+    .phase-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .phase-node {
+      padding: 5px 10px; border-radius: 8px; background: var(--panel-2);
+      border: 1px solid var(--border); font-size: 12px; font-family: var(--mono); font-weight: 600;
+    }
+    .phase-node.mut { border-color: var(--purple); color: #ddd6fe; background: rgba(167,139,250,0.14); }
+    .phase-node.done { border-color: var(--green); color: #6ee7b7; background: rgba(16,185,129,0.14); }
+    .phase-node.fail { border-color: var(--red); color: #fda4af; background: rgba(244,63,94,0.14); }
+    .arrow { color: var(--muted); font-size: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; }
+    code { font-family: var(--mono); font-size: 12px; background: #0f172a; padding: 2px 5px; border-radius: 4px; }
+    .filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .filter-btn {
+      background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
+      padding: 4px 10px; border-radius: 6px; font-size: 11.5px; cursor: pointer; font-family: var(--mono);
+    }
+    .filter-btn.active { border-color: var(--accent); color: #fff; background: rgba(56,189,248,0.18); }
+    .event-row {
+      border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px;
+      background: rgba(15, 23, 42, 0.7);
+    }
+    .event-head {
+      padding: 9px 12px; display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; cursor: pointer; font-size: 12.5px;
+    }
+    .event-body {
+      display: none; border-top: 1px solid var(--border); padding: 10px 12px;
+      font-family: var(--mono); font-size: 11.5px; white-space: pre-wrap; color: #cbd5e1;
+      max-height: 300px; overflow-y: auto;
+    }
+    .event-row.open .event-body { display: block; }
+    .empty { color: var(--muted); font-size: 13px; padding: 24px 0; text-align: center; }
+    .hidden { display: none !important; }
+    .bar-bg { width: 100px; height: 8px; background: var(--panel-2); border-radius: 99px; display: inline-block; vertical-align: middle; margin-right: 6px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 99px; background: var(--green); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-logo">MF</div>
+      <div>
+        <h1>MutForge Observability Console</h1>
+        <p>Diff-Scoped Mutation-Guided Co-Evolutionary Software Engineering Agent</p>
+      </div>
+    </div>
+    <div class="tabs">
+      <button id="tab-trace" class="tab-btn active" onclick="switchTab('trace')">Trace Explorer</button>
+      <button id="tab-eval" class="tab-btn" onclick="switchTab('eval')">Ablation Benchmark</button>
+    </div>
+  </header>
+
+  <div id="view-trace" class="layout">
+    <aside>
+      <div class="sidebar-header">
+        <span>Run History</span>
+        <button class="refresh-btn" onclick="loadRuns()">Refresh</button>
+      </div>
+      <div id="run-list"><div class="empty">Loading runs...</div></div>
+    </aside>
+    <main id="trace-main">
+      <div class="empty">Select a run from the left panel to inspect its FSM trace &amp; mutation evolution.</div>
+    </main>
+  </div>
+
+  <div id="view-eval" class="hidden" style="padding: 24px; max-width: 1200px; margin: 0 auto; width: 100%;">
+    <div id="eval-container"><div class="empty">Loading latest ablation benchmark...</div></div>
+  </div>
+
+  <script>
+    let allRuns = [];
+    let currentDetail = null;
+    let currentEventFilter = "ALL";
+
+    function esc(str) {
+      return String(str ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    function switchTab(tab) {
+      document.getElementById("tab-trace").classList.toggle("active", tab === "trace");
+      document.getElementById("tab-eval").classList.toggle("active", tab === "eval");
+      document.getElementById("view-trace").classList.toggle("hidden", tab !== "trace");
+      document.getElementById("view-eval").classList.toggle("hidden", tab !== "eval");
+      if (tab === "eval") loadEval();
+    }
+
+    async function loadRuns() {
+      const resp = await fetch("/api/runs?limit=50");
+      const data = await resp.json();
+      allRuns = data.runs || [];
+      const list = document.getElementById("run-list");
+      if (!allRuns.length) {
+        list.innerHTML = '<div class="empty">No runs recorded yet.<br/>Run <code>uv run mutforge demo</code> to generate one!</div>';
+        return;
+      }
+      list.innerHTML = allRuns.map(r => {
+        const s = r.summary || {};
+        const statusCls = r.status === "completed" ? "pill-ok" : "pill-fail";
+        const ms = (s.initial_mutation_score != null && s.final_mutation_score != null)
+          ? `<span class="pill pill-mut">MS ${(s.initial_mutation_score*100).toFixed(0)}%→${(s.final_mutation_score*100).toFixed(0)}%</span>`
+          : "";
+        return `
+          <div class="run-card" id="card-${esc(r.run_id)}" onclick="selectRun('${esc(r.run_id)}')">
+            <div class="run-title">${esc(r.title)}</div>
+            <div class="run-meta">
+              <span class="pill ${statusCls}">${esc(r.status)}</span>
+              <span class="pill pill-prof">${esc(r.profile)}</span>
+              ${ms}
+            </div>
+            <div class="run-meta" style="margin-top:6px;">
+              <span>${esc(r.run_id)}</span>
+              <span>· ${esc(s.total_tokens ?? "-")} tok</span>
+            </div>
+          </div>`;
+      }).join("");
+      if (!currentDetail && allRuns.length) {
+        selectRun(allRuns[0].run_id);
+      }
+    }
+
+    async function selectRun(runId) {
+      document.querySelectorAll(".run-card").forEach(el => el.classList.remove("active"));
+      const card = document.getElementById("card-" + runId);
+      if (card) card.classList.add("active");
+      const resp = await fetch("/api/runs/" + encodeURIComponent(runId));
+      currentDetail = await resp.json();
+      currentEventFilter = "ALL";
+      renderRunDetail();
+    }
+
+    function renderRunDetail() {
+      const main = document.getElementById("trace-main");
+      const { run, events, mutation_passes, phases_visited } = currentDetail;
+      const s = run.summary || {};
+      const msText = (s.initial_mutation_score != null && s.final_mutation_score != null)
+        ? `${(s.initial_mutation_score*100).toFixed(1)}% → ${(s.final_mutation_score*100).toFixed(1)}%`
+        : "N/A";
+      const cachePct = s.total_tokens ? ((s.cache_hit_tokens || 0) / s.total_tokens * 100).toFixed(0) : 0;
+
+      const phaseHtml = phases_visited.map((p, idx) => {
+        let cls = "";
+        if (p === "mutation_gate" || p === "co_evolve") cls = "mut";
+        else if (p === "completed") cls = "done";
+        else if (p === "failed") cls = "fail";
+        return `${idx > 0 ? '<span class="arrow">→</span>' : ""}<span class="phase-node ${cls}">${esc(p)}</span>`;
+      }).join("");
+
+      const mutHtml = mutation_passes.length ? mutation_passes.map((mp, idx) => {
+        const rows = (mp.mutants || []).map(m => {
+          const badgeCls = m.status === "killed" ? "pill-ok" : (m.status === "survived" ? "pill-fail" : "pill-warn");
+          return `
+            <tr>
+              <td><code>${esc(m.mutant_id)}</code></td>
+              <td><code>${esc(m.file_path)}:${m.line_number}</code> (${esc(m.function_name)})</td>
+              <td><code>${esc(m.operator)}</code></td>
+              <td><code>${esc(m.original_code)}</code><br/>→ <code>${esc(m.mutated_code)}</code></td>
+              <td><span class="pill ${badgeCls}">${esc(m.status).toUpperCase()}</span></td>
+            </tr>`;
+        }).join("");
+        return `
+          <div style="margin-bottom:14px;">
+            <div style="font-size:12.5px;margin-bottom:8px;color:#cbd5e1;">
+              <strong>Pass #${idx + 1}</strong> — Score: <strong>${(mp.mutation_score*100).toFixed(1)}%</strong>
+              (Killed ${mp.killed} / Survived ${mp.survived} / Total ${mp.total_mutants} · ${mp.duration_ms} ms)
+            </div>
+            <table>
+              <thead><tr><th>ID</th><th>Location</th><th>Operator</th><th>Diff</th><th>Status</th></tr></thead>
+              <tbody>${rows || '<tr><td colspan="5" class="empty">No mutants generated.</td></tr>'}</tbody>
+            </table>
+          </div>`;
+      }).join("") : '<div class="empty">No mutation gate runs recorded for this profile.</div>';
+
+      const eventTypes = ["ALL", ...Array.from(new Set(events.map(e => e.event_type)))];
+      const filtered = currentEventFilter === "ALL" ? events : events.filter(e => e.event_type === currentEventFilter);
+
+      const eventsHtml = filtered.map(e => {
+        const summaryLine = summarizeEvent(e);
+        return `
+          <div class="event-row" onclick="this.classList.toggle('open')">
+            <div class="event-head">
+              <div>
+                <span class="pill pill-prof">#${e.seq} ${esc(e.phase)}</span>
+                <span class="pill pill-mut" style="margin-left:6px;">${esc(e.event_type)}</span>
+                <span style="margin-left:8px;color:#cbd5e1;">${esc(summaryLine)}</span>
+              </div>
+              <span style="font-size:11px;color:var(--muted);">${esc((e.timestamp || "").slice(11, 19))}</span>
+            </div>
+            <div class="event-body">${esc(JSON.stringify(e.payload, null, 2))}</div>
+          </div>`;
+      }).join("");
+
+      const notesHtml = (s.review_notes || []).map(n => `<li style="margin:4px 0;">${esc(n)}</li>`).join("");
+
+      main.innerHTML = `
+        <div class="kpi-grid">
+          <div class="kpi"><div class="kpi-label">Status</div><div class="kpi-val" style="color:${run.status==='completed'?'var(--green)':'var(--red)'}">${esc(run.status).toUpperCase()}</div></div>
+          <div class="kpi"><div class="kpi-label">Mutation Score</div><div class="kpi-val" style="color:var(--purple)">${esc(msText)}</div></div>
+          <div class="kpi"><div class="kpi-label">Fix / Co-Evolve / Rollback</div><div class="kpi-val">${s.fix_rounds ?? 0} / ${s.co_evolve_rounds ?? 0} / ${s.rollbacks ?? 0}</div></div>
+          <div class="kpi"><div class="kpi-label">Tokens (Cache ${cachePct}%)</div><div class="kpi-val">${s.total_tokens ?? 0}</div></div>
+          <div class="kpi"><div class="kpi-label">Est. Cost</div><div class="kpi-val">$${(s.estimated_cost_usd ?? 0).toFixed(5)}</div></div>
+          <div class="kpi"><div class="kpi-label">Duration</div><div class="kpi-val">${((s.duration_ms ?? 0)/1000).toFixed(2)}s</div></div>
+        </div>
+
+        <div class="section">
+          <h2>FSM Execution Trajectory (${esc(run.profile)} · ${esc(run.model)})</h2>
+          <div class="phase-strip">${phaseHtml}</div>
+          ${notesHtml ? `<ul style="margin-top:12px;padding-left:18px;font-size:12.5px;color:#cbd5e1;">${notesHtml}</ul>` : ""}
+        </div>
+
+        <div class="section">
+          <h2>Diff-Scoped Mutation Gate Evolution</h2>
+          ${mutHtml}
+        </div>
+
+        <div class="section">
+          <h2>Event Trace Explorer (${filtered.length} / ${events.length})</h2>
+          <div class="filters">
+            ${eventTypes.map(t => `<button class="filter-btn ${t===currentEventFilter?'active':''}" onclick="setEventFilter('${t}')">${t}</button>`).join("")}
+          </div>
+          ${eventsHtml}
+        </div>`;
+    }
+
+    function setEventFilter(t) {
+      currentEventFilter = t;
+      renderRunDetail();
+    }
+
+    function summarizeEvent(e) {
+      const p = e.payload || {};
+      if (e.event_type === "phase_changed") return `${p.from} → ${p.to} (${p.reason || ""})`;
+      if (e.event_type === "tool_call") return `${p.tool} [${p.ok ? "OK" : "ERR"}] (${p.duration_ms}ms)`;
+      if (e.event_type === "llm_call") return `model=${p.model} tokens=${p.usage?.total_tokens ?? 0} tools=[${(p.tool_calls||[]).join(",")}]`;
+      if (e.event_type === "test_result") return `passed=${p.passed} (${p.passed_count} passed, ${p.failed_count} failed)`;
+      if (e.event_type === "mutation_result") return `score=${((p.mutation_score||0)*100).toFixed(1)}% (killed=${p.killed}, survived=${p.survived})`;
+      if (e.event_type === "checkpoint_rollback") return `rolled back to ${p.checkpoint_id}: ${p.reason}`;
+      return "";
+    }
+
+    async function loadEval() {
+      const box = document.getElementById("eval-container");
+      const resp = await fetch("/api/eval/latest");
+      const payload = await resp.json();
+      if (!payload.available) {
+        box.innerHTML = `<div class="section"><div class="empty">No ablation report found at <code>${esc(payload.path)}</code>.<br/>Run <code>uv run mutforge eval</code> to generate G1–G4 benchmark metrics.</div></div>`;
+        return;
+      }
+      const d = payload.data;
+      const aggRows = (d.aggregates || []).map(a => {
+        const hp = (a.hidden_pass_rate * 100).toFixed(1);
+        const sp = (a.self_pass_rate * 100).toFixed(1);
+        const ms = a.avg_final_mutation_score != null ? (a.avg_final_mutation_score * 100).toFixed(1) + "%" : "N/A";
+        return `
+          <tr>
+            <td><code>${esc(a.profile)}</code></td>
+            <td>${a.total_tasks}</td>
+            <td>${sp}%</td>
+            <td><span class="bar-bg"><span class="bar-fill" style="width:${hp}%"></span></span><strong>${hp}%</strong></td>
+            <td>${ms}</td>
+            <td>${Math.round(a.avg_tokens)}</td>
+            <td>$${a.avg_cost_usd.toFixed(5)}</td>
+            <td>${a.avg_co_evolve_rounds.toFixed(2)}</td>
+          </tr>`;
+      }).join("");
+
+      const taskMap = {};
+      (d.records || []).forEach(r => {
+        taskMap[r.task_id] = taskMap[r.task_id] || { track: r.track, byProf: {} };
+        taskMap[r.task_id].byProf[r.profile] = r;
+      });
+      const profs = d.profiles || [];
+      const matrixRows = Object.keys(taskMap).sort().map(tid => {
+        const row = taskMap[tid];
+        const cells = profs.map(p => {
+          const rec = row.byProf[p];
+          if (!rec) return "<td>-</td>";
+          const cls = rec.hidden_passed ? "pill-ok" : "pill-fail";
+          const ms = rec.final_mutation_score != null ? ` ${(rec.final_mutation_score*100).toFixed(0)}%` : "";
+          return `<td><span class="pill ${cls}">${rec.hidden_passed ? "PASS" : "FAIL"}${ms}</span></td>`;
+        }).join("");
+        return `<tr><td><code>${esc(tid)}</code></td><td>${esc(row.track)}</td>${cells}</tr>`;
+      }).join("");
+
+      box.innerHTML = `
+        <div class="section">
+          <h2>Ablation Summary — Model: <code>${esc(d.model)}</code> (${esc((d.generated_at||"").slice(0,19))} UTC)</h2>
+          <table>
+            <thead><tr><th>Profile</th><th>Tasks</th><th>Self Pass</th><th>Hidden Pass@1 (RQ1)</th><th>Mutation Score (RQ2)</th><th>Avg Tokens</th><th>Avg Cost</th><th>Co-Evolve</th></tr></thead>
+            <tbody>${aggRows}</tbody>
+          </table>
+        </div>
+        <div class="section">
+          <h2>Per-Task Hidden Acceptance Matrix</h2>
+          <table>
+            <thead><tr><th>Task ID</th><th>Track</th>${profs.map(p => `<th><code>${esc(p)}</code></th>`).join("")}</tr></thead>
+            <tbody>${matrixRows}</tbody>
+          </table>
+        </div>`;
+    }
+
+    loadRuns();
+  </script>
+</body>
+</html>

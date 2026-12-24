@@ -1,0 +1,9 @@
+{
+  "task_id": "b06_markdown_toc",
+  "track": "track_b",
+  "mode": "bugfix",
+  "title": "Markdown TOC Code-Fence and Duplicate Slug Bug",
+  "target_files": ["toc.py", "slugify.py"],
+  "protected_test_files": ["tests/test_toc_basic.py"],
+  "description": "Our Markdown Table-of-Contents extractor (`slugify.py`, `toc.py`) has two bugs:\n1. Lines starting with `#` inside fenced code blocks (delimited by triple backticks ``` or ~~~) are mistakenly parsed as headings.\n2. Duplicate headings (after slugification, case-insensitive) must be disambiguated GitHub-style: first occurrence keeps `slug`, second gets `slug-1`, third gets `slug-2`, etc. Currently duplicate slugs collide identically.\nWrite reproduction tests and fix both bugs while keeping existing tests green."
+}

@@ -1,0 +1,9 @@
+{
+  "task_id": "a05_dag_scheduler",
+  "track": "track_a",
+  "mode": "feature",
+  "title": "Priority DAG Topological Scheduler",
+  "target_files": ["dag_scheduler.py"],
+  "protected_test_files": [],
+  "description": "Implement priority-aware topological scheduling in `dag_scheduler.py`:\n- Define `class CycleError(ValueError): pass`.\n- `resolve_order(tasks: dict[str, int], dependencies: dict[str, list[str]]) -> list[str]`:\n  - `tasks` maps `task_id -> priority` (HIGHER integer means HIGHER priority).\n  - `dependencies` maps `task_id -> list of prerequisite task_ids` that must execute BEFORE `task_id`. Tasks may omit entries in `dependencies` (meaning no prerequisites). Duplicate prerequisites in a list should be deduplicated.\n  - Raise `ValueError` if any key or prerequisite in `dependencies` is not present in `tasks`.\n  - Raise `CycleError` if the graph contains any cycle (including self-dependency `a -> a`).\n  - At every step, among all currently ready tasks (whose prerequisites are all scheduled), pick the one with the HIGHEST priority; break priority ties lexicographically by smallest `task_id`."
+}

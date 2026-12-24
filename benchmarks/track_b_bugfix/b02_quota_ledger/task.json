@@ -1,0 +1,9 @@
+{
+  "task_id": "b02_quota_ledger",
+  "track": "track_b",
+  "mode": "bugfix",
+  "title": "Multi-Tenant Quota Rollover and Refund Underflow Bug",
+  "target_files": ["quota.py", "storage.py"],
+  "protected_test_files": ["tests/test_quota_basic.py"],
+  "description": "In our multi-tenant API quota ledger (`storage.py`, `quota.py`):\n1. `consume(tenant, amount, now)` should reset a tenant's usage to `0` whenever `now >= window_end` (exact rollover boundary), advancing `window_start = now` and `window_end = now + window_seconds`. Currently it only resets when `now > window_end`.\n2. `consume` must reject requests with `amount <= 0` by raising `ValueError`, and deny (return `False` without modifying usage) when `used + amount > limit` (allowing exact `used + amount == limit`).\n3. `refund(tenant, amount, now)` must clamp usage at `0` (never allow negative `used`) and respect window rollover first.\nWrite regression tests and fix the bugs while keeping existing tests green."
+}
