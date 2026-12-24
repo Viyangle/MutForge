@@ -1,4 +1,4 @@
-"""Tests validating all 16 benchmark tasks, Track B bug authenticity, eval harness, and charts."""
+"""Tests validating all benchmark tasks, Track B bug authenticity, eval harness, and charts."""
 
 from __future__ import annotations
 
@@ -15,12 +15,13 @@ from mutforge.storage.store import SQLiteRunStore
 BENCHMARKS_ROOT = Path(__file__).resolve().parents[1] / "benchmarks"
 
 
-def test_all_16_benchmarks_load_cleanly() -> None:
+def test_all_benchmarks_load_cleanly() -> None:
     tasks = load_benchmark_tasks(BENCHMARKS_ROOT)
+    assert len(tasks) == 18
     track_a = [t for t in tasks if t.track == "track_a"]
     track_b = [t for t in tasks if t.track == "track_b"]
-    assert len(track_a) == 10
-    assert len(track_b) == 6
+    assert len(track_a) == 11
+    assert len(track_b) == 7
     for task in tasks:
         assert Path(task.workspace_dir).is_dir()
         assert Path(task.hidden_tests_dir).is_dir()
