@@ -4,11 +4,11 @@
 
 > **课程信息**：2026 大模型技术基础课程大作业（v0.1）
 >
-> **组员与分工**（提交前请按最终分组情况更新）：
+> **组员与分工**：
 > | 姓名 | 学号 | 负责模块 |
 > | :--- | :--- | :--- |
-> | 殷晓瑞 | 241250014 | 系统架构设计、FSM 状态机运行时、Diff-Scoped AST 变异引擎、16 题双轨评测基准与 Web Trace 可观测台 |
-> | 朱鸣涛 | 241250048 | 双轨评测基准扩充与基准校验测试 |
+> | 殷晓瑞 | 241250014 | 系统架构设计、FSM 状态机运行时、Diff-Scoped AST 变异引擎、初版 16 题双轨评测基准与 Web Trace 可观测台 |
+> | 朱鸣涛 | 241250048 | 双轨评测基准扩充（至 18 题）与基准校验测试 |
 > | 张琼文 | 241250056 | Web Trace 控制台交互优化与 GitHub Actions CI |
 
 ---
@@ -84,15 +84,28 @@ uv run mutforge eval --limit 4 --model deepseek-chat --out-dir runs/eval_smoke
 
 ---
 
-## 4. 实验结果（待填入真实 DeepSeek 消融跑分与截图）
+## 4. 实验结果与界面展示
 
-运行完 `uv run mutforge eval` 后，可将 `runs/eval/eval_report.md` 中的汇总表与 `runs/eval/charts/ablation_pass_and_mutation.png`、`runs/eval/charts/cost_vs_accuracy.png` 以及 Web Trace 控制台截图嵌入本节。
+### 4.1 Web Trace 与变异演化观测台
+
+运行 `uv run mutforge demo && uv run mutforge ui` 后，可在浏览器中按关键词 / Profile / 状态筛选历史轨迹，查看每个阶段的耗时与 Token 消耗、Diff-Scoped 变异得分进度条以及事件级 JSON Trace：
+
+![MutForge Web Trace Console](docs/images/web_console.png)
+
+### 4.2 18 题双轨基准消融实验（待填入全量 DeepSeek 跑分）
+
+运行 `uv run mutforge eval --profiles direct,dev_only,standard_dtf,mutforge --model deepseek-chat --out-dir runs/eval` 后，将 `runs/eval/eval_report.md` 汇总表与对比图（复制到 `docs/images/` 下）嵌入本节。
 
 ---
 
-## 5. 参考资料与许可证
+## 5. 参考资料、模型与许可证
 
-- Yao et al., *ReAct: Synergizing Reasoning and Acting in Language Models*, ICLR 2023.
-- Jimenez et al., *SWE-bench: Can Language Models Resolve Real-World GitHub Issues?*, ICLR 2024.
-- Jia & Harman, *An Analysis and Survey of the Development of Mutation Testing*, IEEE TSE 2011.
-- License: MIT
+### 参考文献
+- Yao et al., *ReAct: Synergizing Reasoning and Acting in Language Models*, ICLR 2023. [https://arxiv.org/abs/2210.03629](https://arxiv.org/abs/2210.03629)
+- Jimenez et al., *SWE-bench: Can Language Models Resolve Real-World GitHub Issues?*, ICLR 2024. [https://arxiv.org/abs/2310.06770](https://arxiv.org/abs/2310.06770)
+- Jia & Harman, *An Analysis and Survey of the Development of Mutation Testing*, IEEE TSE 2011. [https://doi.org/10.1109/TSE.2010.62](https://doi.org/10.1109/TSE.2010.62)
+
+### 模型与开源依赖说明
+- **评测模型 API**：DeepSeek API (`deepseek-chat`，OpenAI 兼容接口，遵循 DeepSeek 使用条款)。
+- **核心开源库**：FastAPI (MIT)、Pydantic (MIT)、Typer (MIT)、Rich (MIT)、httpx (BSD-3-Clause)、Matplotlib (PSF-based)、pytest (MIT)、Ruff (MIT)。
+- **本项目许可证**：[MIT License](LICENSE)

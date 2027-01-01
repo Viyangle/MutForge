@@ -43,6 +43,6 @@ Instead of mutating an entire repository (which makes classical mutation testing
 
 ## 3. Roadmap (v0.1 Course Deliverable -> v1.0 Industrial Platform)
 
-- **v0.1 (Current):** Local sandbox runner, OpenAI/DeepSeek gateway + offline MockLLM, full FSM + Diff-Scoped Mutation Gate, 16-task dual-track benchmark with hidden acceptance tests, ablation harness, FastAPI + Web Trace Viewer.
+- **v0.1 (Current):** Local sandbox runner, OpenAI/DeepSeek gateway + offline MockLLM, full FSM + Diff-Scoped Mutation Gate, 18-task dual-track benchmark with hidden acceptance tests, ablation harness, FastAPI + interactive Web Trace Viewer, and GitHub Actions CI.
 - **v0.5 (Next):** Docker container `SandboxBackend` + Git Worktree isolation, MCP (Model Context Protocol) tool client/server support, Tree-sitter RepoMap for large codebases.
-- **v1.0 (Production):** Human-in-the-Loop approval gates (`PLAN` & `REVIEW`), GitHub Actions CI integration, SWE-bench Lite / HumanEval+ public evaluation leaderboard.
+- **v1.0 (Production):** Human-in-the-Loop approval gates (`PLAN` & `REVIEW`), SWE-bench Lite / HumanEval+ public evaluation leaderboard.
