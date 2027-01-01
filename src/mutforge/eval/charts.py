@@ -64,7 +64,7 @@ def generate_eval_charts(result: EvalSuiteResult, out_dir: Path) -> list[Path]:
             h = bar.get_height()
             if h > 0:
                 ax.annotate(
-                    f"{h:.0f}%",
+                    f"{h:.1f}%",
                     xy=(bar.get_x() + bar.get_width() / 2, h),
                     xytext=(0, 3),
                     textcoords="offset points",
@@ -80,26 +80,40 @@ def generate_eval_charts(result: EvalSuiteResult, out_dir: Path) -> list[Path]:
     generated.append(c1)
 
     # --- Chart 2: Token Cost vs Hidden Pass@1 (RQ3) ---
-    fig, ax = plt.subplots(figsize=(8.0, 4.8), dpi=160)
+    fig, ax = plt.subplots(figsize=(8.6, 4.9), dpi=160)
     colors = ["#64748b", "#f59e0b", "#3b82f6", "#10b981"]
+    offsets = {
+        "direct": ((10, -24), "left"),
+        "dev_only": ((10, 12), "left"),
+        "standard_dtf": ((-12, -30), "right"),
+        "mutforge": ((-12, 14), "right"),
+    }
+    xs = [a.avg_tokens / 1000.0 for a in result.aggregates]
+    ys = [a.hidden_pass_rate * 100.0 for a in result.aggregates]
     for idx, agg in enumerate(result.aggregates):
         color = colors[idx % len(colors)]
         tokens_k = agg.avg_tokens / 1000.0
         acc = agg.hidden_pass_rate * 100.0
-        ax.scatter([tokens_k], [acc], s=140, color=color, edgecolors="#0f172a", zorder=4)
+        ax.scatter([tokens_k], [acc], s=145, color=color, edgecolors="#0f172a", zorder=4)
         short = PROFILE_LABELS.get(agg.profile, agg.profile).replace("\n", " ")
+        xytext, ha = offsets.get(agg.profile, ((8, 6), "left"))
         ax.annotate(
-            f"{short}\n(${agg.avg_cost_usd:.4f}/task)",
+            f"{short}\n(${agg.avg_cost_usd:.4f}/task, {acc:.1f}%)",
             xy=(tokens_k, acc),
-            xytext=(8, 6),
+            xytext=xytext,
             textcoords="offset points",
+            ha=ha,
             fontsize=8.5,
+            arrowprops={"arrowstyle": "-", "color": "#94a3b8", "lw": 0.8},
         )
 
+    max_x = max(xs) if xs else 10.0
+    min_y = min(ys) if ys else 0.0
+    ax.set_xlim(-max(2.0, max_x * 0.05), max_x * 1.18 + 5.0)
+    ax.set_ylim(max(0.0, min_y - 18.0) if min_y >= 50.0 else -5.0, 106.0)
     ax.set_xlabel("Average Tokens per Task (Thousands)", fontsize=10.5)
     ax.set_ylabel("Hidden Acceptance Pass@1 (%)", fontsize=10.5)
     ax.set_title("RQ3: Cost-Accuracy Trade-off Across Agent Profiles", fontsize=12, fontweight="bold")
-    ax.set_ylim(-5, 110)
     ax.grid(True, linestyle="--", alpha=0.35)
     fig.tight_layout()
     c2 = charts_dir / "cost_vs_accuracy.png"
