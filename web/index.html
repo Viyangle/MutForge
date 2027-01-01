@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2310b981'/%3E%3Ctext x='16' y='22' font-size='15' font-family='Arial' font-weight='bold' text-anchor='middle' fill='%230b1120'%3EMF%3C/text%3E%3C/svg%3E" />
   <title>MutForge — Trace &amp; Mutation Co-Evolution Console</title>
   <style>
     :root {
@@ -142,6 +143,27 @@
     .hidden { display: none !important; }
     .bar-bg { width: 100px; height: 8px; background: var(--panel-2); border-radius: 99px; display: inline-block; vertical-align: middle; margin-right: 6px; overflow: hidden; }
     .bar-fill { height: 100%; border-radius: 99px; background: var(--green); }
+    .run-filters { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+    .run-search {
+      width: 100%; background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+      padding: 7px 10px; border-radius: 8px; font-size: 12px; outline: none;
+    }
+    .run-search:focus { border-color: var(--accent); }
+    .run-search::placeholder { color: var(--muted); }
+    .run-filter-row { display: flex; gap: 8px; }
+    .run-select {
+      flex: 1; min-width: 0; background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+      padding: 6px 8px; border-radius: 8px; font-size: 12px; font-family: var(--mono); outline: none; cursor: pointer;
+    }
+    .run-select:focus { border-color: var(--accent); }
+    .mut-progress { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .mut-bar-bg {
+      flex: 1; height: 10px; background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 999px; overflow: hidden;
+    }
+    .mut-bar-fill { height: 100%; border-radius: 999px; transition: width 0.3s ease; }
+    .mut-progress-label { font-size: 11.5px; color: var(--muted); font-family: var(--mono); white-space: nowrap; }
+    .event-actions { margin-left: auto; display: flex; gap: 6px; }
   </style>
 </head>
 <body>
@@ -165,6 +187,23 @@
         <span>Run History</span>
         <button class="refresh-btn" onclick="loadRuns()">Refresh</button>
       </div>
+      <div class="run-filters">
+        <input id="run-search" class="run-search" type="search" placeholder="Search title or run ID..." oninput="renderRunList()" aria-label="Search runs by title or run ID" />
+        <div class="run-filter-row">
+          <select id="run-profile-filter" class="run-select" onchange="renderRunList()" aria-label="Filter runs by profile">
+            <option value="all">All profiles</option>
+            <option value="mutforge">mutforge</option>
+            <option value="standard_dtf">standard_dtf</option>
+            <option value="dev_only">dev_only</option>
+            <option value="direct">direct</option>
+          </select>
+          <select id="run-status-filter" class="run-select" onchange="renderRunList()" aria-label="Filter runs by status">
+            <option value="all">All statuses</option>
+            <option value="completed">completed</option>
+            <option value="failed">failed</option>
+          </select>
+        </div>
+      </div>
       <div id="run-list"><div class="empty">Loading runs...</div></div>
     </aside>
     <main id="trace-main">
@@ -180,6 +219,7 @@
     let allRuns = [];
     let currentDetail = null;
     let currentEventFilter = "ALL";
+    let activeRunId = null;
 
     function esc(str) {
       return String(str ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -197,19 +237,46 @@
       const resp = await fetch("/api/runs?limit=50");
       const data = await resp.json();
       allRuns = data.runs || [];
+      renderRunList();
+      if (!currentDetail && allRuns.length) {
+        selectRun(allRuns[0].run_id);
+      }
+    }
+
+    function getFilteredRuns() {
+      const search = (document.getElementById("run-search")?.value || "").trim().toLowerCase();
+      const profile = document.getElementById("run-profile-filter")?.value || "all";
+      const status = document.getElementById("run-status-filter")?.value || "all";
+      return allRuns.filter(r => {
+        if (profile !== "all" && r.profile !== profile) return false;
+        if (status !== "all" && r.status !== status) return false;
+        if (search) {
+          const haystack = `${r.title || ""} ${r.run_id || ""}`.toLowerCase();
+          if (!haystack.includes(search)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderRunList() {
       const list = document.getElementById("run-list");
       if (!allRuns.length) {
         list.innerHTML = '<div class="empty">No runs recorded yet.<br/>Run <code>uv run mutforge demo</code> to generate one!</div>';
         return;
       }
-      list.innerHTML = allRuns.map(r => {
+      const visible = getFilteredRuns();
+      if (!visible.length) {
+        list.innerHTML = '<div class="empty">No runs match the current filters.</div>';
+        return;
+      }
+      list.innerHTML = visible.map(r => {
         const s = r.summary || {};
         const statusCls = r.status === "completed" ? "pill-ok" : "pill-fail";
         const ms = (s.initial_mutation_score != null && s.final_mutation_score != null)
           ? `<span class="pill pill-mut">MS ${(s.initial_mutation_score*100).toFixed(0)}%→${(s.final_mutation_score*100).toFixed(0)}%</span>`
           : "";
         return `
-          <div class="run-card" id="card-${esc(r.run_id)}" onclick="selectRun('${esc(r.run_id)}')">
+          <div class="run-card ${r.run_id === activeRunId ? "active" : ""}" id="card-${esc(r.run_id)}" onclick="selectRun('${esc(r.run_id)}')">
             <div class="run-title">${esc(r.title)}</div>
             <div class="run-meta">
               <span class="pill ${statusCls}">${esc(r.status)}</span>
@@ -222,12 +289,10 @@
             </div>
           </div>`;
       }).join("");
-      if (!currentDetail && allRuns.length) {
-        selectRun(allRuns[0].run_id);
-      }
     }
 
     async function selectRun(runId) {
+      activeRunId = runId;
       document.querySelectorAll(".run-card").forEach(el => el.classList.remove("active"));
       const card = document.getElementById("card-" + runId);
       if (card) card.classList.add("active");
@@ -255,6 +320,10 @@
       }).join("");
 
       const mutHtml = mutation_passes.length ? mutation_passes.map((mp, idx) => {
+        const scorePct = Math.max(0, Math.min(100, (mp.mutation_score ?? 0) * 100));
+        const killed = mp.killed ?? 0;
+        const total = mp.total_mutants ?? 0;
+        const barColor = scorePct >= 85 ? "var(--green)" : (scorePct >= 60 ? "var(--amber)" : "var(--red)");
         const rows = (mp.mutants || []).map(m => {
           const badgeCls = m.status === "killed" ? "pill-ok" : (m.status === "survived" ? "pill-fail" : "pill-warn");
           return `
@@ -267,10 +336,14 @@
             </tr>`;
         }).join("");
         return `
-          <div style="margin-bottom:14px;">
+          <div style="margin-bottom:18px;">
             <div style="font-size:12.5px;margin-bottom:8px;color:#cbd5e1;">
-              <strong>Pass #${idx + 1}</strong> — Score: <strong>${(mp.mutation_score*100).toFixed(1)}%</strong>
+              <strong>Pass #${idx + 1}</strong> — Score: <strong>${scorePct.toFixed(1)}%</strong>
               (Killed ${mp.killed} / Survived ${mp.survived} / Total ${mp.total_mutants} · ${mp.duration_ms} ms)
+            </div>
+            <div class="mut-progress" title="Mutation score ${scorePct.toFixed(1)}% — ${killed} of ${total} mutants killed">
+              <div class="mut-bar-bg"><div class="mut-bar-fill" style="width:${scorePct.toFixed(1)}%;background:${barColor};"></div></div>
+              <span class="mut-progress-label">${killed} / ${total} killed · ${(mp.survived ?? 0)} survived</span>
             </div>
             <table>
               <thead><tr><th>ID</th><th>Location</th><th>Operator</th><th>Diff</th><th>Status</th></tr></thead>
@@ -282,7 +355,7 @@
       const eventTypes = ["ALL", ...Array.from(new Set(events.map(e => e.event_type)))];
       const filtered = currentEventFilter === "ALL" ? events : events.filter(e => e.event_type === currentEventFilter);
 
-      const eventsHtml = filtered.map(e => {
+      const eventsHtml = filtered.length ? `<div id="event-list">${filtered.map(e => {
         const summaryLine = summarizeEvent(e);
         return `
           <div class="event-row" onclick="this.classList.toggle('open')">
@@ -296,7 +369,7 @@
             </div>
             <div class="event-body">${esc(JSON.stringify(e.payload, null, 2))}</div>
           </div>`;
-      }).join("");
+      }).join("")}</div>` : '<div class="empty">No events match this filter.</div>';
 
       const notesHtml = (s.review_notes || []).map(n => `<li style="margin:4px 0;">${esc(n)}</li>`).join("");
 
@@ -325,6 +398,10 @@
           <h2>Event Trace Explorer (${filtered.length} / ${events.length})</h2>
           <div class="filters">
             ${eventTypes.map(t => `<button class="filter-btn ${t===currentEventFilter?'active':''}" onclick="setEventFilter('${t}')">${t}</button>`).join("")}
+            <div class="event-actions">
+              <button class="filter-btn" onclick="setAllEventsOpen(true)">Expand All</button>
+              <button class="filter-btn" onclick="setAllEventsOpen(false)">Collapse All</button>
+            </div>
           </div>
           ${eventsHtml}
         </div>`;
@@ -333,6 +410,10 @@
     function setEventFilter(t) {
       currentEventFilter = t;
       renderRunDetail();
+    }
+
+    function setAllEventsOpen(open) {
+      document.querySelectorAll("#event-list .event-row").forEach(el => el.classList.toggle("open", open));
     }
 
     function summarizeEvent(e) {
