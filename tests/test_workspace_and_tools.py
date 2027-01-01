@@ -99,3 +99,34 @@ def test_tool_policy_protects_existing_tests_and_validates_syntax(tmp_path: Path
     )
     assert not res_ro.ok
     assert "permission" in (res_ro.error or "").lower()
+
+
+def test_pytest_parser_extracts_failed_tests_in_quiet_and_verbose_modes() -> None:
+    sandbox = LocalSubprocessSandbox()
+    quiet_out = (
+        "..F.\n"
+        "=== short test summary info ===\n"
+        "FAILED test_semver.py::test_hyphen_inside_prerelease - AssertionError: 1766.123 != 1766.999\n"
+        "1 failed, 3 passed in 0.12s\n"
+    )
+    quiet_out_later = (
+        "..F.\n"
+        "=== short test summary info ===\n"
+        "FAILED test_semver.py::test_hyphen_inside_prerelease - AssertionError: 1799.456 != 1799.789\n"
+        "1 failed, 3 passed in 0.15s\n"
+    )
+    res1 = sandbox._parse_result(1, quiet_out, 120.0)
+    res2 = sandbox._parse_result(1, quiet_out_later, 150.0)
+    assert res1.failed_tests == ["test_semver.py::test_hyphen_inside_prerelease"]
+    assert res1.passed_count == 3 and res1.failed_count == 1
+    assert res1.failure_signature == res2.failure_signature
+
+    verbose_out = (
+        "test_cache.py::test_ok PASSED [ 50%]\n"
+        "test_cache.py::test_ttl FAILED [100%]\n"
+        "FAILED test_cache.py::test_ttl - AssertionError\n"
+        "1 failed, 1 passed in 0.10s\n"
+    )
+    res3 = sandbox._parse_result(1, verbose_out, 100.0)
+    assert res3.passed_tests == ["test_cache.py::test_ok"]
+    assert res3.failed_tests == ["test_cache.py::test_ttl"]

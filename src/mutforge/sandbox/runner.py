@@ -14,7 +14,10 @@ from pathlib import Path
 from mutforge.protocol.models import TestRunResult
 
 NODE_RESULT_RE = re.compile(r"^([^\s]+::[^\s]+)\s+(PASSED|FAILED|ERROR)\b", re.MULTILINE)
+SUMMARY_FAILED_RE = re.compile(r"^(?:FAILED|ERROR)\s+([^\s]+::[^\s]+)", re.MULTILINE)
 SUMMARY_COUNT_RE = re.compile(r"(\d+)\s+(passed|failed|error|errors)\b")
+HEX_ADDR_RE = re.compile(r"0x[0-9a-fA-F]+")
+FLOAT_LITERAL_RE = re.compile(r"\b\d+\.\d+\b")
 
 
 def compress_pytest_output(raw_output: str, max_chars: int = 3200) -> str:
@@ -38,11 +41,11 @@ def build_failure_signature(failed_tests: list[str], raw_output: str, exit_code:
     if exit_code == 0:
         return ""
     error_lines = [
-        line.strip()
+        FLOAT_LITERAL_RE.sub("NUM", HEX_ADDR_RE.sub("0xADDR", line.strip()))
         for line in raw_output.splitlines()
         if line.strip().startswith(("E   ", "FAILED ", "ERROR ", "SyntaxError", "ImportError"))
     ][:8]
-    canonical = "|".join(sorted(failed_tests)) + "||" + "|".join(error_lines)
+    canonical = "|".join(sorted(set(failed_tests))) + "||" + "|".join(error_lines)
     return hashlib.sha1(canonical.encode("utf-8", errors="ignore")).hexdigest()[:12]
 
 
@@ -109,7 +112,11 @@ class LocalSubprocessSandbox(SandboxBackend):
             node_id, status = match.group(1), match.group(2)
             if status == "PASSED":
                 passed_tests.append(node_id)
-            else:
+            elif node_id not in failed_tests:
+                failed_tests.append(node_id)
+        for match in SUMMARY_FAILED_RE.finditer(raw_output):
+            node_id = match.group(1)
+            if node_id not in failed_tests:
                 failed_tests.append(node_id)
 
         counts = {"passed": 0, "failed": 0, "error": 0}

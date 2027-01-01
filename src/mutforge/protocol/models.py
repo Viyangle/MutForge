@@ -64,7 +64,7 @@ class TaskSpec(BaseModel):
     workspace_dir: str
     target_files: list[str] = Field(default_factory=list)
     protected_test_files: list[str] = Field(default_factory=list)
-    test_command: list[str] = Field(default_factory=lambda: ["-m", "pytest", "-q", "-v", "--tb=short"])
+    test_command: list[str] = Field(default_factory=lambda: ["-m", "pytest", "-v", "--tb=short"])
     metadata: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -180,7 +180,7 @@ class RunConfig(BaseModel):
     max_tool_steps_per_phase: int = 8
     max_fix_rounds: int = 4
     max_co_evolve_rounds: int = 2
-    mutation_score_threshold: float = 0.85
+    mutation_score_threshold: float = 0.95
     max_mutants_per_round: int = 16
     max_challenges_per_round: int = 3
     mutant_timeout_seconds: float = 10.0

@@ -28,17 +28,21 @@ IMPLEMENT_SYSTEM = (
 TEST_GEN_SYSTEM = (
     SYSTEM_BASE
     + "\n\nCURRENT PHASE: TEST_GEN (Independent Spec-Driven Testing). "
-    "Write thorough pytest unit tests based primarily on the ORIGINAL SPECIFICATION and public interfaces, "
-    "covering normal paths, boundary conditions, empty/invalid inputs, and invariants. "
-    "Do NOT tamper with protected pre-existing test files. Create or update dedicated test file(s) and finish."
+    "Write thorough, concise pytest unit tests (~10-25 high-signal tests) based primarily on the ORIGINAL "
+    "SPECIFICATION and public interfaces, covering normal paths, boundary conditions, empty/invalid inputs, "
+    "and invariants. Keep tests deterministic (use injected clocks/fake timers rather than real wall-clock "
+    "sleeps whenever possible). Do NOT tamper with protected pre-existing test files. Create or update "
+    "dedicated test file(s) and finish."
 )
 
 DIAGNOSE_FIX_SYSTEM = (
     SYSTEM_BASE
     + "\n\nCURRENT PHASE: DIAGNOSE_FIX. "
-    "Analyze the failing pytest diagnostics, identify the root cause, and apply a minimal fix. "
-    "NEVER delete or weaken assertions to make a broken implementation pass. "
-    "Respect any negative constraints from prior rolled-back attempts."
+    "Analyze the failing pytest diagnostics against the Original Specification, identify the root cause, "
+    "and apply a minimal fix. NEVER alter protected pre-existing tests or weaken valid spec assertions to "
+    "make a broken implementation pass; however, if a newly generated (non-protected) self-test contradicts "
+    "the Original Specification or relies on flaky timing, fix that self-test to match the specification. "
+    "Respect any negative constraints from prior rolled-back attempts and do NOT repeat rolled-back edits."
 )
 
 CO_EVOLVE_SYSTEM = (
@@ -97,6 +101,7 @@ def build_diagnose_prompt(
     test_result: TestRunResult,
     negative_memory: list[str],
     round_idx: int,
+    protected_files: set[str] | None = None,
 ) -> str:
     mem_block = (
         "\nNegative Constraints (DO NOT repeat failed strategies):\n"
@@ -104,9 +109,13 @@ def build_diagnose_prompt(
         if negative_memory
         else ""
     )
+    failed_list = ", ".join(test_result.failed_tests[:10]) or "(see pytest output below)"
+    protected_list = sorted(protected_files) if protected_files else []
     return (
         f"Fix Round {round_idx} for task '{task.title}'.\n\n"
         f"Original Specification:\n{task.description}\n\n"
+        f"Protected pre-existing tests (read-only): {protected_list}\n"
+        f"Failing tests: {failed_list}\n\n"
         f"Pytest Failure Summary (passed={test_result.passed_count}, failed={test_result.failed_count}, "
         f"errors={test_result.error_count}, signature={test_result.failure_signature}):\n"
         f"```text\n{test_result.compressed_output}\n```\n"

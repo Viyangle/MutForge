@@ -279,12 +279,15 @@ class MutForgeEngine:
             for r in range(1, cfg.max_fix_rounds + 1):
                 metrics["fix_rounds"] += 1
                 transition(Phase.DIAGNOSE_FIX, f"Fix round {r}/{cfg.max_fix_rounds}")
-                run_agent_loop(
+                fix_summary = run_agent_loop(
                     system_prompt=DIAGNOSE_FIX_SYSTEM,
-                    user_prompt=build_diagnose_prompt(task, test_res, negative_memory, r),
+                    user_prompt=build_diagnose_prompt(
+                        task, test_res, negative_memory, r, protected_files=protected_files
+                    ),
                     policy=fix_policy,
                     max_steps=cfg.max_tool_steps_per_phase,
                 )
+                round_changed_files = workspace.get_changed_files(since_checkpoint=best_cp)
 
                 transition(Phase.VERIFY, f"Verify after fix round {r}")
                 next_res = run_verify()
@@ -312,10 +315,15 @@ class MutForgeEngine:
                         EventType.CHECKPOINT_ROLLBACK,
                         {"checkpoint_id": best_cp, "reason": reason},
                     )
+                    edited_desc = ", ".join(round_changed_files) or "no files changed"
+                    rationale = " ".join(fix_summary.strip().split())[:160]
+                    rationale_part = f" ({rationale})" if rationale else ""
                     note = (
                         f"Round {r} rolled back due to {reason}; "
-                        f"failed tests: {', '.join(next_res.failed_tests[:4]) or 'collection/runtime error'}. "
-                        "Try a fundamentally different root-cause hypothesis."
+                        f"failed tests: {', '.join(next_res.failed_tests[:4]) or 'collection/runtime error'}; "
+                        f"attempted edits: [{edited_desc}]{rationale_part}. "
+                        "Do NOT repeat that edit; try a fundamentally different root-cause hypothesis "
+                        "(or check if a non-protected self-test contradicts the spec)."
                     )
                     negative_memory.append(note)
                     emit(EventType.NEGATIVE_MEMORY_ADDED, {"note": note})
