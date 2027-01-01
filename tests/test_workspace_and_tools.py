@@ -130,3 +130,5 @@ def test_pytest_parser_extracts_failed_tests_in_quiet_and_verbose_modes() -> Non
     res3 = sandbox._parse_result(1, verbose_out, 100.0)
     assert res3.passed_tests == ["test_cache.py::test_ok"]
     assert res3.failed_tests == ["test_cache.py::test_ttl"]
+    assert "passed verbose test lines omitted" in res3.compressed_output
+    assert "test_cache.py::test_ttl" in res3.compressed_output

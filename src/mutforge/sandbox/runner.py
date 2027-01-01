@@ -20,13 +20,22 @@ HEX_ADDR_RE = re.compile(r"0x[0-9a-fA-F]+")
 FLOAT_LITERAL_RE = re.compile(r"\b\d+\.\d+\b")
 
 
-def compress_pytest_output(raw_output: str, max_chars: int = 3200) -> str:
+def compress_pytest_output(raw_output: str, max_chars: int = 4000) -> str:
     """Keep assertion/traceback signal while dropping repetitive pytest noise."""
+    has_failure = any(
+        token in raw_output for token in ("FAILED", "ERROR", "Traceback", "AssertionError")
+    )
     cleaned_lines: list[str] = []
+    omitted_passed = 0
     for line in raw_output.splitlines():
         if line.startswith(("platform ", "cachedir:", "rootdir:", "plugins:", "collecting ...")):
             continue
+        if has_failure and " PASSED" in line and "::" in line:
+            omitted_passed += 1
+            continue
         cleaned_lines.append(line)
+    if omitted_passed:
+        cleaned_lines.insert(0, f"[{omitted_passed} passed verbose test lines omitted]")
     text = "\n".join(cleaned_lines).strip()
     if len(text) <= max_chars:
         return text

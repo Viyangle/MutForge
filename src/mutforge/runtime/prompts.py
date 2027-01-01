@@ -38,11 +38,12 @@ TEST_GEN_SYSTEM = (
 DIAGNOSE_FIX_SYSTEM = (
     SYSTEM_BASE
     + "\n\nCURRENT PHASE: DIAGNOSE_FIX. "
-    "Analyze the failing pytest diagnostics against the Original Specification, identify the root cause, "
-    "and apply a minimal fix. NEVER alter protected pre-existing tests or weaken valid spec assertions to "
-    "make a broken implementation pass; however, if a newly generated (non-protected) self-test contradicts "
-    "the Original Specification or relies on flaky timing, fix that self-test to match the specification. "
-    "Respect any negative constraints from prior rolled-back attempts and do NOT repeat rolled-back edits."
+    "Carefully trace BOTH the source code AND the failing test line-by-line against the Original Specification. "
+    "If the implementation violates the specification, fix the implementation. "
+    "If a newly generated (NON-PROTECTED) self-test contains a bug in its own setup, clock math, side-effect "
+    "assumptions, or expected value that contradicts the Original Specification, fix that self-test directly. "
+    "NEVER modify protected pre-existing test files or delete/weaken valid specification assertions. "
+    "Strictly obey negative constraints from prior rolled-back attempts and NEVER repeat a rolled-back patch."
 )
 
 CO_EVOLVE_SYSTEM = (

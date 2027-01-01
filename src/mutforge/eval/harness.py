@@ -223,15 +223,51 @@ class BenchmarkRunner:
         records: list[TaskEvalRecord] = []
         model_name = base_config.model if base_config else "unknown"
 
-        for task in tasks:
+        profile_names = [p.value for p in profiles]
+        out_path = Path(out_dir) if out_dir is not None else None
+        if out_path is not None:
+            out_path.mkdir(parents=True, exist_ok=True)
+
+        for idx, task in enumerate(tasks, start=1):
             for profile in profiles:
                 if progress_cb:
-                    progress_cb(f"Running {task.task_id} [{profile.value}]...")
+                    progress_cb(
+                        f"[{idx}/{len(tasks)}] Running {task.task_id} ({profile.value})..."
+                    )
                 rec = self._run_single(task, profile, base_config)
                 model_name = rec.model
                 records.append(rec)
+                if progress_cb:
+                    ms_txt = (
+                        f"{rec.initial_mutation_score:.0%}->{rec.final_mutation_score:.0%}"
+                        if rec.initial_mutation_score is not None
+                        and rec.final_mutation_score is not None
+                        else "-"
+                    )
+                    progress_cb(
+                        f"  -> done {task.task_id} ({profile.value}): "
+                        f"self={'PASS' if rec.self_tests_passed else 'FAIL'} "
+                        f"hidden={'PASS' if rec.hidden_passed else 'FAIL'} "
+                        f"({rec.hidden_passed_count}/{rec.hidden_total_count}) "
+                        f"ms={ms_txt} fix={rec.fix_rounds} coe={rec.co_evolve_rounds} "
+                        f"rb={rec.rollbacks} {rec.duration_ms / 1000.0:.1f}s"
+                    )
 
-        profile_names = [p.value for p in profiles]
+            # Persist incremental progress after each task so long runs are resumable/inspectable
+            if out_path is not None:
+                partial = EvalSuiteResult(
+                    model=model_name,
+                    profiles=profile_names,
+                    aggregates=aggregate_records(profile_names, records),
+                    records=records,
+                )
+                (out_path / "eval_results.json").write_text(
+                    partial.model_dump_json(indent=2), encoding="utf-8"
+                )
+                (out_path / "eval_report.md").write_text(
+                    render_markdown_report(partial), encoding="utf-8"
+                )
+
         result = EvalSuiteResult(
             model=model_name,
             profiles=profile_names,
@@ -239,9 +275,7 @@ class BenchmarkRunner:
             records=records,
         )
 
-        if out_dir is not None:
-            out_path = Path(out_dir)
-            out_path.mkdir(parents=True, exist_ok=True)
+        if out_path is not None:
             (out_path / "eval_results.json").write_text(
                 result.model_dump_json(indent=2), encoding="utf-8"
             )

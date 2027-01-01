@@ -318,12 +318,32 @@ class MutForgeEngine:
                     edited_desc = ", ".join(round_changed_files) or "no files changed"
                     rationale = " ".join(fix_summary.strip().split())[:160]
                     rationale_part = f" ({rationale})" if rationale else ""
+                    failing_test_files = {
+                        t.split("::", 1)[0].replace("\\", "/")
+                        for t in next_res.failed_tests
+                        if "::" in t
+                    }
+                    unprotected_failing_tests = sorted(failing_test_files - protected_files)
+                    only_source_edited = bool(round_changed_files) and all(
+                        not is_test_path(p) for p in round_changed_files
+                    )
+                    if not regressed and only_source_edited and unprotected_failing_tests:
+                        extra_hint = (
+                            f"CRITICAL: Patching source file(s) [{edited_desc}] did NOT resolve the exact same "
+                            f"failure in non-protected self-test file(s) {unprotected_failing_tests}. "
+                            "Do NOT re-patch the same source lines; instead trace the failing test's setup, "
+                            "clock/state transitions, and assertions step-by-step against the Original Specification "
+                            "and fix the test if the test itself is wrong."
+                        )
+                    else:
+                        extra_hint = (
+                            "Do NOT repeat that edit; try a fundamentally different root-cause hypothesis."
+                        )
                     note = (
                         f"Round {r} rolled back due to {reason}; "
                         f"failed tests: {', '.join(next_res.failed_tests[:4]) or 'collection/runtime error'}; "
                         f"attempted edits: [{edited_desc}]{rationale_part}. "
-                        "Do NOT repeat that edit; try a fundamentally different root-cause hypothesis "
-                        "(or check if a non-protected self-test contradicts the spec)."
+                        f"{extra_hint}"
                     )
                     negative_memory.append(note)
                     emit(EventType.NEGATIVE_MEMORY_ADDED, {"note": note})
