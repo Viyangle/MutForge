@@ -1,0 +1,9 @@
+{
+  "task_id": "b07_url_query_builder",
+  "track": "track_b",
+  "mode": "bugfix",
+  "title": "URL Query Builder",
+  "target_files": ["params.py", "query.py"],
+  "protected_test_files": ["tests/test_query_basic.py"],
+  "description": "Fix build_query in query.py and its helper in params.py. Given a list of (str, str | None) pairs, return an ampersand-separated query string without a leading question mark. Users report three bugs:\n1. Empty strings disappear. Skip only None and keep empty values as key=.\n2. Repeated keys overwrite earlier values. Preserve every remaining pair in input order.\n3. Special characters in keys corrupt the query. Encode both keys and values using urllib.parse.quote_plus.\nReproduce the bugs with tests and fix them without breaking existing tests."
+}
