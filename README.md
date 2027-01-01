@@ -1,5 +1,7 @@
 # MutForge: Diff-Scoped Mutation-Guided Co-Evolutionary Software Engineering Agent
 
+[![CI](https://github.com/Viyangle/MutForge/actions/workflows/ci.yml/badge.svg)](https://github.com/Viyangle/MutForge/actions/workflows/ci.yml)
+
 > **课程信息**：2026 大模型技术基础课程大作业（v0.1）
 >
 > **组员与分工**（提交前请按最终分组情况更新）：
@@ -7,6 +9,7 @@
 > | :--- | :--- | :--- |
 > | 殷晓瑞 | 241250014 | 系统架构设计、FSM 状态机运行时、Diff-Scoped AST 变异引擎、16 题双轨评测基准与 Web Trace 可观测台 |
 > | 朱鸣涛 | 241250048 | 双轨评测基准扩充与基准校验测试 |
+> | 张琼文 | 241250056 | Web Trace 控制台交互优化与 GitHub Actions CI |
 
 ---
 
